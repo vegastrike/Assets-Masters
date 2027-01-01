@@ -1,0 +1,98 @@
+Erklärung der Datei convert.py
+Diese Datei ist ein Konverter-Skript, das eine XML-Datei (weapon_list.xml) in eine JSON-Datei (weapons.json) umwandelt. Sie wird vermutlich für ein Spiel oder eine Waffen-Datenbank verwendet.
+
+Schritt-für-Schritt-Erklärung
+1. Importe
+python
+import json
+import xml.etree.ElementTree as et
+json – zum Schreiben der JSON-Datei
+
+xml.etree.ElementTree – zum Parsen der XML-Datei (als et abgekürzt)
+
+2. XML einlesen
+python
+weapon_xml = et.parse('weapon_list.xml')
+root = weapon_xml.getroot()
+Lädt weapon_list.xml und holt das Wurzelelement.
+
+3. Definition der String-Felder
+python
+string_keys = ["type","name","mountsize","file","soundwav"]
+Diese Attributnamen sollen als Text (String) gespeichert werden. Alle anderen Attribute werden als Gleitkommazahl (float) umgewandelt.
+
+4. Iteration über alle Waffen
+python
+weapons = []
+for elem in root:
+    weapon_dict = {}
+    weapon_dict['type'] = elem.tag
+    weapon_dict.update(elem.attrib)
+Für jedes Kind-Element der Wurzel (jede Waffe):
+
+Ein leeres Dictionary wird angelegt
+
+Der XML-Tag-Name (z. B. laser, missile) wird als 'type' gespeichert
+
+Die Attribute des Elements (z. B. id, price) werden direkt übernommen
+
+5. Verarbeitung der Unterelemente
+python
+for child in elem:
+    prefix = child.tag
+    for key, value in child.attrib.items():
+        if key in string_keys:
+            weapon_dict[prefix + '.' + key] = value
+        else:
+            weapon_dict[prefix + '.' + key] = float(value)
+Für jedes Unterelement (z. B. <damage .../>, <speed .../>):
+
+Der Tag-Name dient als Präfix (z. B. damage)
+
+Jedes Attribut wird als präfix.attribut gespeichert (z. B. damage.value)
+
+Werte in string_keys bleiben Text, alle anderen werden in float umgewandelt
+
+6. JSON schreiben
+python
+json_object = json.dumps(weapons, indent=4)
+with open("weapons.json", "w") as json_file:
+    json_file.write(json_object)
+print(json_object)
+Die Liste der Waffen-Dictionaries wird mit 4 Leerzeichen Einrückung in JSON serialisiert
+
+In weapons.json geschrieben
+
+Zusätzlich auf der Konsole ausgegeben
+
+Beispiel
+Eingabe (XML):
+
+xml
+<weapons>
+  <laser id="1" name="Laser Cannon">
+    <damage value="25" type="energy"/>
+    <speed value="100"/>
+  </laser>
+</weapons>
+Ausgabe (JSON):
+
+json
+[
+    {
+        "type": "laser",
+        "id": "1",
+        "name": "Laser Cannon",
+        "damage.value": 25.0,
+        "damage.type": "energy",
+        "speed.value": 100.0
+    }
+]
+Hinweise / mögliche Probleme
+float(value) ohne Fehlerbehandlung: Wenn ein Nicht-String-Attribut keinen gültigen Zahlenwert hat, stürzt das Skript ab.
+
+Flache Struktur: Unterelemente werden mit Punktnotation (damage.value) abgeflacht – nicht verschachtelt.
+
+type wird überschrieben: Falls das Wurzel-Element bereits ein type-Attribut hat, wird es durch den Tag-Namen ersetzt.
+
+Nur direkte Kinder werden verarbeitet – tiefere Verschachtelungen werden ignoriert.

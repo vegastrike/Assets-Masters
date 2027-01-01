@@ -1,0 +1,202 @@
+Technisches Handbuch: Cockpit aus Vega-Strike-Spielständen korrigieren
+Ursache
+~/.vegastrike/serialized_xml/New_Game/player_fleet.json enthält eine serialisierte Kopie des aktiven Spieler-Schiffes.
+
+Bei Llama.begin fehlte das Feld:
+
+JSON
+"Cockpit": "medium-cockpit.cpt"
+Das Feld:
+
+JSON
+"cockpit": "1.00/1.00/1.00"
+ist dagegen der Funktions-/Schadenswert des Cockpit-Systems. Es ersetzt nicht den Cockpit-Mesh-Pfad.
+
+Ohnehin geladene Spielstände können deshalb weiterhin disabled-cockpit.cpt verwenden, auch wenn units/ships.json bereits angepasst wurde.
+
+Voraussetzungen
+Das Cockpit muss unter diesem Pfad vorhanden sein:
+
+Text
+<Assets-Datadir>/cockpits/medium-cockpit.cpt/medium-cockpit.cpt
+Beim Beispiel für Zero Hour:
+
+Text
+/home/albert/vega-strike/Assets-ZeroHour/cockpits/medium-cockpit.cpt/medium-cockpit.cpt
+Der Dateiname ist auf Linux case-sensitive.
+
+Korrektur für New_Game
+VegaStrike vorher beenden.
+
+bash
+python3 - <<'PY'
+import json
+import shutil
+from pathlib import Path
+
+player_fleet = Path.home() / ".vegastrike/serialized_xml/New_Game/player_fleet.json"
+backup = player_fleet.with_suffix(player_fleet.suffix + ".bak")
+
+if not player_fleet.is_file():
+    raise SystemExit("Spielstand nicht gefunden: " + str(player_fleet))
+
+with player_fleet.open("r", encoding="utf-8") as stream:
+    fleet = json.load(stream)
+
+llama_entries = [
+    entry for entry in fleet
+    if entry.get("Key") == "Llama.begin"
+]
+
+if len(llama_entries) != 1:
+    raise SystemExit(
+        "Erwartete genau einen Llama.begin-Datensatz, gefunden: "
+        + str(len(llama_entries))
+    )
+
+llama_entries[0]["Cockpit"] = "medium-cockpit.cpt"
+
+shutil.copy2(player_fleet, backup)
+
+with player_fleet.open("w", encoding="utf-8") as stream:
+    json.dump(fleet, stream, ensure_ascii=False, separators=(",", ":"))
+    stream.write("\n")
+
+print("Cockpit gesetzt: medium-cockpit.cpt")
+print("Backup:", backup)
+print("Spielstand:", player_fleet)
+PY
+Das Kommando:
+
+erstellt vor der Änderung eine Sicherungskopie als .bak,
+prüft, dass genau ein Datensatz mit Key: Llama.begin existiert,
+ergänzt oder ersetzt dessen großes "Cockpit"-Feld,
+schreibt das JSON wieder in kompakter Form.
+Korrektur für alle vorhandenen Spielstände
+Mehrere Spielstände können denselben Datensatz enthalten. Das folgende Kommando aktualisiert alle player_fleet.json-Dateien unter ~/.vegastrike/serialized_xml:
+
+bash
+python3 - <<'PY'
+import json
+import shutil
+from pathlib import Path
+
+root = Path.home() / ".vegastrike/serialized_xml"
+files = sorted(root.glob("*/player_fleet.json"))
+
+if not files:
+    raise SystemExit("Keine player_fleet.json-Dateien gefunden")
+
+changed = 0
+
+for player_fleet in files:
+    with player_fleet.open("r", encoding="utf-8") as stream:
+        fleet = json.load(stream)
+
+    llama_entries = [
+        entry for entry in fleet
+        if entry.get("Key") == "Llama.begin"
+    ]
+
+    if len(llama_entries) != 1:
+        continue
+
+    if llama_entries[0].get("Cockpit") == "medium-cockpit.cpt":
+        continue
+
+    shutil.copy2(player_fleet, player_fleet.with_suffix(player_fleet.suffix + ".bak"))
+
+    llama_entries[0]["Cockpit"] = "medium-cockpit.cpt"
+
+    with player_fleet.open("w", encoding="utf-8") as stream:
+        json.dump(fleet, stream, ensure_ascii=False, separators=(",", ":"))
+        stream.write("\n")
+
+    changed += 1
+    print("Aktualisiert:", player_fleet)
+
+print("Aktualisierte Spielstände:", changed)
+PY
+Sicherheitskopien werden neben den jeweiligen Spielständen als player_fleet.json.bak angelegt.
+
+Master-Daten prüfen
+Für neue oder neu erzeugte Schiffe muss units/ships.json ebenfalls den vollständigen Namen enthalten:
+
+JSON
+"Cockpit": "medium-cockpit.cpt"
+Nicht als Verzeichnis oder vollständigen Pfad eintragen. VegaStrike ergänzt selbst:
+
+Text
+cockpits/<name>/<name>
+Start und Überprüfung
+VegaStrike mit dem aktuellen Datensatz starten:
+
+bash
+/home/albert/vega-strike/build/bin/vegastrike-engine \
+  -D /home/albert/vega-strike/Assets-ZeroHour \
+  --debug=2
+Der genaue Pfad zur Engine-Binary kann je nach Build-System abweichen.
+
+Das Dateisystem-Debug-Log sollte nun einen Zugriff enthalten:
+
+Text
+cockpits/medium-cockpit.cpt/medium-cockpit.cpt
+Beispiel für ein neues Log:
+
+bash
+/home/albert/vega-strike/build/bin/vegastrike-engine \
+  -D /home/albert/vega-strike/Assets-ZeroHour \
+  --debug=2 2>&1 | tee /tmp/vs-cockpit-fixed.log
+Anschließend suchen:
+
+bash
+grep -niE 'medium-cockpit|disabled-cockpit|Llama\.begin|player_ship' \
+  /tmp/vs-cockpit-fixed.log
+Erwartet ist:
+
+ein erfolgreicher Zugriff auf medium-cockpit.cpt,
+kein entsprechender Fallback auf disabled-cockpit.cpt,
+keine Meldung über eine fehlende Cockpit-Datei.
+Persistenz prüfen
+VegaStrike beenden und prüfen:
+
+bash
+python3 - <<'PY'
+import json
+from pathlib import Path
+
+root = Path.home() / ".vegastrike/serialized_xml"
+
+for player_fleet in sorted(root.glob("*/player_fleet.json")):
+    with player_fleet.open("r", encoding="utf-8") as stream:
+        fleet = json.load(stream)
+
+    for entry in fleet:
+        if entry.get("Key") == "Llama.begin":
+            print(
+                player_fleet,
+                "Cockpit =", entry.get("Cockpit", "<fehlend>")
+            )
+PY
+Für New_Game sollte die Ausgabe beispielsweise sein:
+
+Text
+.../New_Game/player_fleet.json Cockpit = medium-cockpit.cpt
+Wenn das Cockpit weiterhin nicht geladen wird
+Prüfen, ob der Aktualisierungswert nach dem Beenden erhalten blieb.
+
+Sicherstellen, dass die Datei genau so benannt ist:
+
+Text
+medium-cockpit.cpt
+Die Groß-/Kleinschreibung prüfen:
+
+bash
+find /home/albert/vega-strike/Assets-ZeroHour/cockpits \
+  -iname '*cockpit*.cpt' -print
+Das Debug-Log auf den tatsächlich angefragten Dateinamen prüfen:
+
+bash
+grep -niE 'TRY LOADING.*cockpit|cockpit.*NOT FOUND|disabled-cockpit' \
+  /tmp/vs-cockpit-fixed.log
+Wenn nach dieser Korrektur immer noch disabled-cockpit.cpt geladen wird, besitzt der Laufzeit-Datensatz beim Laden nicht mehr den Feldnamen "Cockpit" oder das Feld wird anschließend durch einen anderen Unit-Factory-Pfad überschrieben.
