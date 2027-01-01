@@ -1,0 +1,104 @@
+<Mesh scale="1.000000" reverse="0" forcetexture="0" sharevert="0" polygonoffset="0.000000" blend="ONE ZERO" alphatest="0.000000">
+<Material power="60.000000" cullface="1" reflect="0" lighting="1" usenormals="1">
+	<Ambient Red="1.000000" Green="1.000000" Blue="1.000000" Alpha="1.000000"/>
+	<Diffuse Red="1.000000" Green="1.000000" Blue="1.000000" Alpha="1.000000"/>
+	<Emissive Red="0.000000" Green="0.000000" Blue="0.000000" Alpha="1.000000"/>
+	<Specular Red="1.000000" Green="1.000000" Blue="1.000000" Alpha="1.000000"/>
+</Material>
+<Points>
+	<Point>
+		<Location x="-1.200000" y="-0.800000" z="-0.025000"/>
+		<Normal i="-0.577346" j="-0.577351" k="-0.577354"/>
+	</Point>
+	<Point>
+		<Location x="-1.200000" y="-0.800000" z="0.025000"/>
+		<Normal i="-0.577356" j="-0.577348" k="0.577348"/>
+	</Point>
+	<Point>
+		<Location x="-1.200000" y="0.800000" z="-0.025000"/>
+		<Normal i="-0.577356" j="0.577348" k="-0.577348"/>
+	</Point>
+	<Point>
+		<Location x="-1.200000" y="0.800000" z="0.025000"/>
+		<Normal i="-0.577346" j="0.577351" k="0.577354"/>
+	</Point>
+	<Point>
+		<Location x="1.200000" y="-0.800000" z="-0.025000"/>
+		<Normal i="0.577356" j="-0.577348" k="-0.577348"/>
+	</Point>
+	<Point>
+		<Location x="1.200000" y="-0.800000" z="0.025000"/>
+		<Normal i="0.577346" j="-0.577351" k="0.577354"/>
+	</Point>
+	<Point>
+		<Location x="1.200000" y="0.800000" z="-0.025000"/>
+		<Normal i="0.577346" j="0.577351" k="-0.577354"/>
+	</Point>
+	<Point>
+		<Location x="1.200000" y="0.800000" z="0.025000"/>
+		<Normal i="0.577356" j="0.577348" k="0.577348"/>
+	</Point>
+</Points>
+<Polygons>
+	<Tri>
+		<Vertex point="1" s="0.000000" t="0.000000"/>
+		<Vertex point="2" s="0.000000" t="0.000000"/>
+		<Vertex point="0" s="0.000000" t="0.000000"/>
+	</Tri>
+	<Tri>
+		<Vertex point="3" s="0.000000" t="0.000000"/>
+		<Vertex point="6" s="0.000000" t="0.000000"/>
+		<Vertex point="2" s="0.000000" t="0.000000"/>
+	</Tri>
+	<Tri>
+		<Vertex point="7" s="0.000000" t="0.000000"/>
+		<Vertex point="4" s="0.000000" t="0.000000"/>
+		<Vertex point="6" s="0.000000" t="0.000000"/>
+	</Tri>
+	<Tri>
+		<Vertex point="5" s="0.000000" t="0.000000"/>
+		<Vertex point="0" s="0.000000" t="0.000000"/>
+		<Vertex point="4" s="0.000000" t="0.000000"/>
+	</Tri>
+	<Tri>
+		<Vertex point="6" s="0.000000" t="0.000000"/>
+		<Vertex point="0" s="0.000000" t="0.000000"/>
+		<Vertex point="2" s="0.000000" t="0.000000"/>
+	</Tri>
+	<Tri>
+		<Vertex point="3" s="0.000000" t="0.000000"/>
+		<Vertex point="5" s="0.000000" t="0.000000"/>
+		<Vertex point="7" s="0.000000" t="0.000000"/>
+	</Tri>
+	<Tri>
+		<Vertex point="1" s="0.000000" t="0.000000"/>
+		<Vertex point="3" s="0.000000" t="0.000000"/>
+		<Vertex point="2" s="0.000000" t="0.000000"/>
+	</Tri>
+	<Tri>
+		<Vertex point="3" s="0.000000" t="0.000000"/>
+		<Vertex point="7" s="0.000000" t="0.000000"/>
+		<Vertex point="6" s="0.000000" t="0.000000"/>
+	</Tri>
+	<Tri>
+		<Vertex point="7" s="0.000000" t="0.000000"/>
+		<Vertex point="5" s="0.000000" t="0.000000"/>
+		<Vertex point="4" s="0.000000" t="0.000000"/>
+	</Tri>
+	<Tri>
+		<Vertex point="5" s="0.000000" t="0.000000"/>
+		<Vertex point="1" s="0.000000" t="0.000000"/>
+		<Vertex point="0" s="0.000000" t="0.000000"/>
+	</Tri>
+	<Tri>
+		<Vertex point="6" s="0.000000" t="0.000000"/>
+		<Vertex point="4" s="0.000000" t="0.000000"/>
+		<Vertex point="0" s="0.000000" t="0.000000"/>
+	</Tri>
+	<Tri>
+		<Vertex point="3" s="0.000000" t="0.000000"/>
+		<Vertex point="1" s="0.000000" t="0.000000"/>
+		<Vertex point="5" s="0.000000" t="0.000000"/>
+	</Tri>
+</Polygons>
+</Mesh>

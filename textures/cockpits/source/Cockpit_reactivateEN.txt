@@ -1,0 +1,210 @@
+Technical Manual: Correcting the Cockpit in Vega Strike Savegames
+Cause
+~/.vegastrike/serialized_xml/New_Game/player_fleet.json contains a serialized copy of the active player ship.
+
+For Llama.begin, the following field was missing:
+
+json
+"Cockpit": "medium-cockpit.cpt"
+The field:
+
+json
+"cockpit": "1.00/1.00/1.00"
+is instead the functional/damage value of the cockpit system. It does not replace the cockpit mesh path.
+
+Therefore, savegames that have already been loaded can continue to use disabled-cockpit.cpt, even if units/ships.json has already been adjusted.
+
+Prerequisites
+The cockpit must exist at this path:
+
+text
+<Assets-Datadir>/cockpits/medium-cockpit.cpt/medium-cockpit.cpt
+In the Zero Hour example:
+
+text
+/home/albert/vega-strike/Assets-ZeroHour/cockpits/medium-cockpit.cpt/medium-cockpit.cpt
+The filename is case-sensitive on Linux.
+
+Fix for New_Game
+Quit VegaStrike first.
+
+bash
+python3 - <<'PY'
+import json
+import shutil
+from pathlib import Path
+
+player_fleet = Path.home() / ".vegastrike/serialized_xml/New_Game/player_fleet.json"
+backup = player_fleet.with_suffix(player_fleet.suffix + ".bak")
+
+if not player_fleet.is_file():
+    raise SystemExit("Spielstand nicht gefunden: " + str(player_fleet))
+
+with player_fleet.open("r", encoding="utf-8") as stream:
+    fleet = json.load(stream)
+
+llama_entries = [
+    entry for entry in fleet
+    if entry.get("Key") == "Llama.begin"
+]
+
+if len(llama_entries) != 1:
+    raise SystemExit(
+        "Erwartete genau einen Llama.begin-Datensatz, gefunden: "
+        + str(len(llama_entries))
+    )
+
+llama_entries[0]["Cockpit"] = "medium-cockpit.cpt"
+
+shutil.copy2(player_fleet, backup)
+
+with player_fleet.open("w", encoding="utf-8") as stream:
+    json.dump(fleet, stream, ensure_ascii=False, separators=(",", ":"))
+    stream.write("\n")
+
+print("Cockpit gesetzt: medium-cockpit.cpt")
+print("Backup:", backup)
+print("Spielstand:", player_fleet)
+PY
+The command:
+
+creates a backup copy as .bak before the change,
+
+verifies that exactly one record with Key: Llama.begin exists,
+
+adds or replaces its uppercase "Cockpit" field,
+
+writes the JSON back in compact form.
+
+Fix for all existing savegames
+Multiple savegames can contain the same record. The following command updates all player_fleet.json files under ~/.vegastrike/serialized_xml:
+
+bash
+python3 - <<'PY'
+import json
+import shutil
+from pathlib import Path
+
+root = Path.home() / ".vegastrike/serialized_xml"
+files = sorted(root.glob("*/player_fleet.json"))
+
+if not files:
+    raise SystemExit("Keine player_fleet.json-Dateien gefunden")
+
+changed = 0
+
+for player_fleet in files:
+    with player_fleet.open("r", encoding="utf-8") as stream:
+        fleet = json.load(stream)
+
+    llama_entries = [
+        entry for entry in fleet
+        if entry.get("Key") == "Llama.begin"
+    ]
+
+    if len(llama_entries) != 1:
+        continue
+
+    if llama_entries[0].get("Cockpit") == "medium-cockpit.cpt":
+        continue
+
+    shutil.copy2(player_fleet, player_fleet.with_suffix(player_fleet.suffix + ".bak"))
+
+    llama_entries[0]["Cockpit"] = "medium-cockpit.cpt"
+
+    with player_fleet.open("w", encoding="utf-8") as stream:
+        json.dump(fleet, stream, ensure_ascii=False, separators=(",", ":"))
+        stream.write("\n")
+
+    changed += 1
+    print("Aktualisiert:", player_fleet)
+
+print("Aktualisierte Spielstände:", changed)
+PY
+Backup copies are created next to the respective savegames as player_fleet.json.bak.
+
+Check master data
+For new or newly created ships, units/ships.json must also contain the full name:
+
+json
+"Cockpit": "medium-cockpit.cpt"
+Do not enter it as a directory or full path. VegaStrike adds this itself:
+
+text
+cockpits/<name>/<name>
+Start and verification
+Start VegaStrike with the current record:
+
+bash
+/home/albert/vega-strike/build/bin/vegastrike-engine \
+  -D /home/albert/vega-strike/Assets-ZeroHour \
+  --debug=2
+The exact path to the engine binary may vary depending on the build system.
+
+The filesystem debug log should now contain an access to:
+
+text
+cockpits/medium-cockpit.cpt/medium-cockpit.cpt
+Example for a new log:
+
+bash
+/home/albert/vega-strike/build/bin/vegastrike-engine \
+  -D /home/albert/vega-strike/Assets-ZeroHour \
+  --debug=2 2>&1 | tee /tmp/vs-cockpit-fixed.log
+Then search:
+
+bash
+grep -niE 'medium-cockpit|disabled-cockpit|Llama\.begin|player_ship' \
+  /tmp/vs-cockpit-fixed.log
+Expected:
+
+a successful access to medium-cockpit.cpt,
+
+no corresponding fallback to disabled-cockpit.cpt,
+
+no message about a missing cockpit file.
+
+Check persistence
+Quit VegaStrike and check:
+
+bash
+python3 - <<'PY'
+import json
+from pathlib import Path
+
+root = Path.home() / ".vegastrike/serialized_xml"
+
+for player_fleet in sorted(root.glob("*/player_fleet.json")):
+    with player_fleet.open("r", encoding="utf-8") as stream:
+        fleet = json.load(stream)
+
+    for entry in fleet:
+        if entry.get("Key") == "Llama.begin":
+            print(
+                player_fleet,
+                "Cockpit =", entry.get("Cockpit", "<fehlend>")
+            )
+PY
+For New_Game, the output should, for example, be:
+
+text
+.../New_Game/player_fleet.json Cockpit = medium-cockpit.cpt
+If the cockpit still does not load
+Check whether the update value persisted after quitting.
+
+Ensure that the file is named exactly:
+
+text
+medium-cockpit.cpt
+Check capitalization:
+
+bash
+find /home/albert/vega-strike/Assets-ZeroHour/cockpits \
+  -iname '*cockpit*.cpt' -print
+Check the debug log for the actually requested filename:
+
+bash
+grep -niE 'TRY LOADING.*cockpit|cockpit.*NOT FOUND|disabled-cockpit' \
+  /tmp/vs-cockpit-fixed.log
+If disabled-cockpit.cpt is still loaded after this fix, the runtime record no longer has the field name "Cockpit" when loaded, or the field is subsequently overwritten by another unit-factory path.
+

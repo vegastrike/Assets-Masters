@@ -1,0 +1,71 @@
+Ich habe beide Dateien untersucht. Es gibt bereits einen entscheidenden Unterschied, der sehr wahrscheinlich die Ursache deines Problems ist:
+
+agricultural.texture ist eine echte DDS-Textur, dysonsphere1.texture dagegen eine PNG-Datei, die lediglich die Endung .texture trägt.
+
+Das ist für den Vega-Strike-Engine-Texture-Loader ein wichtiger Unterschied.
+1. Technischer Vergleich
+Eigenschaft	agricultural.texture	dysonsphere1.texture
+Tatsächliches Format	DDS	PNG
+Dateigröße	1.398.248 Bytes	67.085 Bytes
+Auflösung	2048 × 1024	1920 × 1080
+Seitenverhältnis	2:1	16:9
+Farbtiefe	DXT1, 4 Bit/Pixel	8 Bit je Kanal
+Farbkanäle	RGB	Graustufen + Alpha
+Mipmaps	12 Stufen	Keine
+Transparenz	Nein	Fast vollständig deckend
+2. Was die Dateien tatsächlich enthalten
+agricultural.texture
+alternatehistory.com
+
+
+- Eine echte farbige Textur.
+- Vollständige RGB-Farbinformation.
+- DXT1-Kompression.
+- Vollständige Mipmap-Kette.
+- Klassisches 2:1-Format für Kugelprojektionen.
+dysonsphere1.texture
+
+
+- Eine Graustufenmaske.
+- Weiße sechseckige Strukturen.
+- Schwarze Bereiche zwischen den Strukturen.
+- Ein Alpha-Kanal, der praktisch vollständig deckend ist.
+- Keine Mipmaps.
+Die zweite Datei ist also keine gleichwertige farbige Kugeltextur, sondern eher eine Schwarz-Weiß-Strukturmaske.
+3. Warum das bunte Wirrwarr entsteht
+Ich sehe drei konkrete Probleme:
+
+1. Falsches Dateiformat
+
+Die Engine bekommt eine PNG-Datei unter der Endung .texture, obwohl die funktionierende Vergleichsdatei eine DDS-Datei ist.
+
+Wenn der Texture-Loader DDS erwartet oder die Datei anhand der Endung falsch behandelt, können die Bilddaten fehlerhaft interpretiert werden.
+
+2. Falsches Seitenverhältnis
+
+Die bisherige Textur hat 2:1, die Dyson-Datei 16:9.
+
+Bei einer Kugelprojektion führt das zu einer anderen UV-Zuordnung und damit zu Verzerrungen.
+
+3. Fehlende Mipmaps
+
+Die DDS-Datei besitzt zwölf Mipmap-Stufen. Die PNG-Datei besitzt keine.
+
+Gerade bei einer großen Kugel, die aus unterschiedlichen Entfernungen betrachtet wird, können fehlende Mipmaps zu starkem Flimmern und zusätzlicher Texturverarbeitung führen.
+
+Das allein erklärt allerdings noch kein massives Engine-Stottern.
+4. Meine Empfehlung
+Ich würde die Dyson-Datei nicht einfach nur umbenennen oder blind konvertieren.
+
+Für einen sauberen Austausch müssen wir:
+1. Das gewünschte Bild auf 2048 × 1024 bringen.
+2. Prüfen, ob die Schwarz-Weiß-Maske als Alphakanal oder als separate Textur verwendet werden soll.
+3. Das Ergebnis in DDS/DXT1 oder ein zum Engine-Loader passendes Format konvertieren.
+4. Eine vollständige Mipmap-Kette erzeugen.
+5. Die UV-Zuordnung der ursprünglichen Textur beibehalten.
+5. Eine wichtige Frage zur Engine
+Bevor wir die Datei verändern, möchte ich wissen, wie die Dyson-Sphäre eingebunden ist:
+
+Wird dysonsphere1.texture direkt als Ersatz für agricultural.texture in derselben Materialdefinition verwendet, oder hast du auch die Materialdefinition beziehungsweise XML-Datei geändert?
+
+Das ist entscheidend. Denn möglicherweise liegt der Fehler nicht nur in der Textur, sondern auch in der Materialzuweisung oder im Shader.
